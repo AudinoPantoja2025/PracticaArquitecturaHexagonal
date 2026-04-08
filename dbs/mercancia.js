@@ -27,6 +27,12 @@ db.producto.insertMany([
   url: 'https://www.apple.com/v/iphone/home/cj/images/meta/iphone__bh930eyjnj0i_og.png?202604020923',
   precio: 1420000.00
 },
+{
+  producto: 'Impresora',
+  descripcion: 'Impresora láser',
+  url: 'https://impresoras.com.co/wp-content/uploads/2021/11/Impresora-HP-Laser-107w-Inicio-I-impresoras.com_.co_.jpg',
+  precio: Double('1000000')
+},
 
 ]);
 
