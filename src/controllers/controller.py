@@ -58,18 +58,65 @@ def crear_blueprint_productos(
     force_edit_id: int | None = None,
   ):
     data = listar_productos(repositorio_producto)
+    imagenes = listar_imagenes(repositorio_imagen)
+    imagenes_por_producto = {
+      item.get("producto", "").strip().lower(): item.get("url", "")
+      for item in imagenes
+    }
     edit_id = force_edit_id if force_edit_id else request.args.get("edit_id", type=int)
     producto_edit = None
+    imagen_url_edit = ""
     if edit_id:
       producto_edit = obtener_producto_por_id(repositorio_producto, edit_id)
+      if producto_edit:
+        imagen_url_edit = imagenes_por_producto.get(
+          producto_edit.get("producto", "").strip().lower(),
+          "",
+        )
 
     return render_template(
       "productos.html",
       data=data,
       producto_edit=producto_edit,
+      imagen_url_edit=imagen_url_edit,
+      imagenes_por_producto=imagenes_por_producto,
       error=error,
       form_data=form_data,
     )
+
+  def _buscar_imagen_por_producto(producto: str):
+    producto_norm = producto.strip().lower()
+    for item in listar_imagenes(repositorio_imagen):
+      if item.get("producto", "").strip().lower() == producto_norm:
+        return item
+    return None
+
+  def _sincronizar_imagen_desde_producto(
+    producto: str,
+    url: str,
+    imagen_existente: dict | None = None,
+  ):
+    if not url:
+      return None
+
+    if imagen_existente:
+      descripcion = imagen_existente.get("descripcion") or f"Imagen de {producto}"
+      actualizar_imagen(
+        repositorio_imagen,
+        imagen_existente.get("_id"),
+        producto,
+        descripcion,
+        url,
+      )
+      return None
+
+    crear_imagen(
+      repositorio_imagen,
+      producto,
+      f"Imagen de {producto}",
+      url,
+    )
+    return None
 
   def _render_imagenes(
     error: str | None = None,
@@ -99,12 +146,15 @@ def crear_blueprint_productos(
     producto = request.form.get("producto", "").strip()
     marca = request.form.get("marca", "").strip()
     precio_raw = request.form.get("precio", "").strip()
+    url_imagen = request.form.get("url_imagen", "").strip()
     precio = _precio_valido(precio_raw)
+    imagen_existente = _buscar_imagen_por_producto(producto)
 
     form_data = {
       "producto": producto,
       "marca": marca,
       "precio": precio_raw,
+      "url_imagen": url_imagen,
     }
 
     if not _texto_valido(producto):
@@ -131,21 +181,54 @@ def crear_blueprint_productos(
         form_data,
       )
 
+    if url_imagen and not _url_valida(url_imagen):
+      return _render_productos(
+        "La URL de la imagen no es valida.",
+        form_data,
+      )
+
+    if url_imagen:
+      if imagen_existente and existe_imagen_url(
+        repositorio_imagen,
+        url_imagen,
+        imagen_existente.get("_id"),
+      ):
+        return _render_productos(
+          "La URL ya existe en otro registro de imagen.",
+          form_data,
+        )
+
+      if not imagen_existente and existe_imagen_url(repositorio_imagen, url_imagen):
+        return _render_productos(
+          "La URL ya existe en otro registro de imagen.",
+          form_data,
+        )
+
     crear_producto(repositorio_producto, producto, marca, precio)
+    _sincronizar_imagen_desde_producto(producto, url_imagen, imagen_existente)
 
     return redirect(url_for("productos_c.obtener_productos"))
 
   @productos_c.route("/productos/editar/<int:idproducto>", methods=["POST"])
   def actualizar_producto_ruta(idproducto: int):
+    producto_actual = obtener_producto_por_id(repositorio_producto, idproducto)
+    if not producto_actual:
+      return redirect(url_for("productos_c.obtener_productos"))
+
     producto = request.form.get("producto", "").strip()
     marca = request.form.get("marca", "").strip()
     precio_raw = request.form.get("precio", "").strip()
+    url_imagen = request.form.get("url_imagen", "").strip()
     precio = _precio_valido(precio_raw)
+    imagen_existente = _buscar_imagen_por_producto(producto_actual.get("producto", ""))
+    if not imagen_existente:
+      imagen_existente = _buscar_imagen_por_producto(producto)
 
     form_data = {
       "producto": producto,
       "marca": marca,
       "precio": precio_raw,
+      "url_imagen": url_imagen,
     }
 
     if not _texto_valido(producto):
@@ -176,7 +259,34 @@ def crear_blueprint_productos(
         idproducto,
       )
 
+    if url_imagen and not _url_valida(url_imagen):
+      return _render_productos(
+        "La URL de la imagen no es valida.",
+        form_data,
+        idproducto,
+      )
+
+    if url_imagen:
+      if imagen_existente and existe_imagen_url(
+        repositorio_imagen,
+        url_imagen,
+        imagen_existente.get("_id"),
+      ):
+        return _render_productos(
+          "La URL ya existe en otro registro de imagen.",
+          form_data,
+          idproducto,
+        )
+
+      if not imagen_existente and existe_imagen_url(repositorio_imagen, url_imagen):
+        return _render_productos(
+          "La URL ya existe en otro registro de imagen.",
+          form_data,
+          idproducto,
+        )
+
     actualizar_producto(repositorio_producto, idproducto, producto, marca, precio)
+    _sincronizar_imagen_desde_producto(producto, url_imagen, imagen_existente)
 
     return redirect(url_for("productos_c.obtener_productos"))
 
@@ -194,14 +304,11 @@ def crear_blueprint_productos(
     producto = request.form.get("producto", "").strip()
     descripcion = request.form.get("descripcion", "").strip()
     url = request.form.get("url", "").strip()
-    precio_raw = request.form.get("precio", "").strip()
-    precio = _precio_valido(precio_raw)
 
     form_data = {
       "producto": producto,
       "descripcion": descripcion,
       "url": url,
-      "precio": precio_raw,
     }
 
     if not _texto_valido(producto):
@@ -219,12 +326,6 @@ def crear_blueprint_productos(
     if not _url_valida(url):
       return _render_imagenes(
         "La URL de la imagen no es valida.",
-        form_data,
-      )
-
-    if precio is None:
-      return _render_imagenes(
-        "El precio debe ser numerico y mayor a 0.",
         form_data,
       )
 
@@ -240,7 +341,7 @@ def crear_blueprint_productos(
         form_data,
       )
 
-    crear_imagen(repositorio_imagen, producto, descripcion, url, precio)
+    crear_imagen(repositorio_imagen, producto, descripcion, url)
 
     return redirect(url_for("productos_c.obtener_imagenes"))
 
@@ -249,14 +350,11 @@ def crear_blueprint_productos(
     producto = request.form.get("producto", "").strip()
     descripcion = request.form.get("descripcion", "").strip()
     url = request.form.get("url", "").strip()
-    precio_raw = request.form.get("precio", "").strip()
-    precio = _precio_valido(precio_raw)
 
     form_data = {
       "producto": producto,
       "descripcion": descripcion,
       "url": url,
-      "precio": precio_raw,
     }
 
     if not _texto_valido(producto):
@@ -276,13 +374,6 @@ def crear_blueprint_productos(
     if not _url_valida(url):
       return _render_imagenes(
         "La URL de la imagen no es valida.",
-        form_data,
-        imagen_id,
-      )
-
-    if precio is None:
-      return _render_imagenes(
-        "El precio debe ser numerico y mayor a 0.",
         form_data,
         imagen_id,
       )
@@ -307,7 +398,6 @@ def crear_blueprint_productos(
       producto,
       descripcion,
       url,
-      precio,
     )
 
     return redirect(url_for("productos_c.obtener_imagenes"))

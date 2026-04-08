@@ -11,6 +11,11 @@
 
 <body class="container mt-4">
 
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Gestion de Imagenes de Productos</h2>
+    <a href="/productos" class="btn btn-outline-primary">Ir a productos</a>
+  </div>
+
   {% if error %}
   <div class="alert alert-danger" role="alert">
     {{ error }}
@@ -44,11 +49,6 @@
                  value="{{ form_data.url if form_data else (imagen_edit.url if imagen_edit else '') }}">
              </div>
 
-             <div class="col-md-4">
-               <label class="form-label">Precio</label>
-               <input type="number" step="0.01" min="0.01" class="form-control" name="precio" required
-                 value="{{ form_data.precio if form_data else (imagen_edit.precio if imagen_edit else '') }}">
-          </div>
         </div>
 
         <div class="mt-3 d-flex gap-2">
@@ -63,8 +63,6 @@
     </div>
   </div>
 
-  <h2 class="mb-4">Imágenes</h2>
-
   <table class="table table-bordered table-hover text-center align-middle">
     <thead class="table-dark">
       <tr>
@@ -72,7 +70,6 @@
         <th>Producto</th>
         <th>Imagen</th>
         <th>Descripción</th>
-        <th>Precio</th>
         <th>Acciones</th>
       </tr>
     </thead>
@@ -91,8 +88,6 @@
         </td>
 
         <td>{{ i.descripcion }}</td>
-
-        <td class="text-success fw-bold">$ {{ i.precio }}</td>
 
         <td>
           <div class="d-flex justify-content-center gap-2">

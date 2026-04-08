@@ -54,9 +54,8 @@ def crear_imagen(
   producto: str,
   descripcion: str,
   url: str,
-  precio: float,
 ):
-  return repositorio.crear_imagen(producto, descripcion, url, precio)
+  return repositorio.crear_imagen(producto, descripcion, url)
 
 
 def actualizar_imagen(
@@ -65,9 +64,8 @@ def actualizar_imagen(
   producto: str,
   descripcion: str,
   url: str,
-  precio: float,
 ):
-  return repositorio.actualizar_imagen(imagen_id, producto, descripcion, url, precio)
+  return repositorio.actualizar_imagen(imagen_id, producto, descripcion, url)
 
 
 def eliminar_imagen(repositorio: RepositorioImagenProducto, imagen_id: str):

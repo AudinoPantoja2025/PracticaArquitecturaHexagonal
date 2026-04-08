@@ -46,7 +46,6 @@ class RepositorioImagenProducto(Protocol):
     producto: str,
     descripcion: str,
     url: str,
-    precio: float,
   ):
     ...
 
@@ -56,7 +55,6 @@ class RepositorioImagenProducto(Protocol):
     producto: str,
     descripcion: str,
     url: str,
-    precio: float,
   ):
     ...
 

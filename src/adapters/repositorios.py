@@ -144,14 +144,12 @@ class ImagenProductoMongo:
     producto: str,
     descripcion: str,
     url: str,
-    precio: float,
   ):
     db = get_mongo_connection()
     resultado = db.producto.insert_one({
       "producto": producto,
       "descripcion": descripcion,
       "url": url,
-      "precio": precio,
     })
     return str(resultado.inserted_id)
 
@@ -161,7 +159,6 @@ class ImagenProductoMongo:
     producto: str,
     descripcion: str,
     url: str,
-    precio: float,
   ):
     db = get_mongo_connection()
     resultado = db.producto.update_one(
@@ -171,7 +168,6 @@ class ImagenProductoMongo:
           "producto": producto,
           "descripcion": descripcion,
           "url": url,
-          "precio": precio,
         }
       },
     )
